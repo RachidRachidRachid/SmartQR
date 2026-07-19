@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Menu — SmartQR</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF7F2; --card:#FFFFFF; --ink:#1F1B16; --ink-soft:#6b6459;
+    --saffron:#E8A33D; --basil:#4C8C4A; --brick:#C1483D; --line:#E7E0D4;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',sans-serif;-webkit-font-smoothing:antialiased;padding-bottom:96px;}
+  h1,h2,h3,.display{font-family:'Fraunces',serif;}
+  .topbar{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--line);padding:14px 18px;display:flex;align-items:center;justify-content:space-between;}
+  .brand{display:flex;align-items:baseline;gap:8px;}
+  .brand .name{font-family:'Fraunces',serif;font-weight:700;font-size:20px;}
+  .brand .table{font-family:'IBM Plex Mono',monospace;font-size:12px;background:var(--ink);color:var(--paper);padding:3px 8px;border-radius:20px;}
+  .cart-btn{position:relative;background:var(--ink);color:var(--paper);border:none;border-radius:20px;padding:9px 16px;font-family:'IBM Plex Mono',monospace;font-size:13px;cursor:pointer;}
+  .cart-btn .badge{position:absolute;top:-6px;right:-6px;background:var(--saffron);color:var(--ink);font-size:11px;font-weight:700;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+
+  .cats{display:flex;gap:8px;overflow-x:auto;padding:14px 18px;scrollbar-width:none;}
+  .cats::-webkit-scrollbar{display:none;}
+  .cat-chip{flex:none;font-family:'Inter',sans-serif;font-weight:600;font-size:13px;padding:8px 16px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;transition:.15s;white-space:nowrap;}
+  .cat-chip.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+
+  main{padding:0 18px;max-width:640px;margin:0 auto;}
+  .cat-section{margin-bottom:28px;}
+  .cat-section h2{font-size:22px;margin:18px 0 12px;}
+  .product{display:flex;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-bottom:10px;align-items:center;}
+  .product-info{flex:1;min-width:0;}
+  .product-info .pname{font-family:'Fraunces',serif;font-weight:600;font-size:16px;margin:0 0 4px;}
+  .product-info .pdesc{font-size:13px;color:var(--ink-soft);margin:0 0 8px;line-height:1.4;}
+  .product-info .pmeta{font-size:11px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;}
+  .product-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px;}
+  .price{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px;color:var(--brick);white-space:nowrap;}
+  .add-btn{background:var(--basil);color:#fff;border:none;width:32px;height:32px;border-radius:50%;font-size:18px;cursor:pointer;line-height:1;}
+  .qty-control{display:flex;align-items:center;gap:8px;background:var(--paper);border-radius:20px;padding:4px 6px;}
+  .qty-control button{background:var(--ink);color:var(--paper);border:none;width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:15px;}
+  .qty-control span{font-family:'IBM Plex Mono',monospace;font-weight:600;min-width:16px;text-align:center;}
+
+  .sheet-overlay{position:fixed;inset:0;background:rgba(20,17,14,.45);z-index:40;display:none;}
+  .sheet-overlay.open{display:block;}
+  .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--paper);border-radius:24px 24px 0 0;z-index:41;max-height:85vh;overflow-y:auto;transform:translateY(100%);transition:transform .25s ease;padding:20px 18px 24px;}
+  .sheet.open{transform:translateY(0);}
+  .sheet-handle{width:40px;height:4px;background:var(--line);border-radius:4px;margin:0 auto 16px;}
+  .cart-line{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);}
+  .cart-line .l-name{font-weight:600;font-size:14px;}
+  .cart-line .l-meta{color:var(--ink-soft);font-size:12px;font-family:'IBM Plex Mono',monospace;}
+  .cart-total{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:18px;padding:16px 0;}
+  .comment-input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font-family:'Inter',sans-serif;font-size:13px;margin:12px 0;background:var(--card);}
+  .primary-btn{width:100%;background:var(--ink);color:var(--paper);border:none;border-radius:14px;padding:16px;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:14px;cursor:pointer;}
+  .primary-btn:disabled{opacity:.4;}
+
+  .status-view{max-width:480px;margin:60px auto;padding:0 18px;text-align:center;}
+  .status-view .icon{font-size:52px;}
+  .status-track{display:flex;justify-content:space-between;margin:32px 0;position:relative;}
+  .status-track::before{content:'';position:absolute;top:14px;left:0;right:0;height:2px;background:var(--line);z-index:0;}
+  .step{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;}
+  .step .dot{width:28px;height:28px;border-radius:50%;background:var(--card);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;}
+  .step.done .dot{background:var(--basil);border-color:var(--basil);color:#fff;}
+  .step.current .dot{background:var(--saffron);border-color:var(--saffron);color:var(--ink);}
+  .step span{font-size:10px;font-family:'IBM Plex Mono',monospace;color:var(--ink-soft);}
+
+  .empty{text-align:center;color:var(--ink-soft);padding:60px 20px;font-size:14px;}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="name" id="restoName">SmartQR</span>
+    <span class="table" id="tableLabel">Table —</span>
+  </div>
+  <button class="cart-btn" id="cartBtn" onclick="openCart()">Panier<span class="badge" id="cartCount" style="display:none">0</span></button>
+</div>
+
+<div class="cats" id="catsBar"></div>
+<main id="menuRoot"><div class="empty">Chargement du menu…</div></main>
+
+<!-- PANIER -->
+<div class="sheet-overlay" id="overlay" onclick="closeAllSheets()"></div>
+<div class="sheet" id="cartSheet">
+  <div class="sheet-handle"></div>
+  <h2 style="margin-top:0;">Votre commande</h2>
+  <div id="cartLines"></div>
+  <textarea class="comment-input" id="orderNotes" placeholder="Une remarque pour la cuisine ? (allergie, cuisson…)"></textarea>
+  <div class="cart-total"><span>Total</span><span id="cartTotal">0 DA</span></div>
+  <button class="primary-btn" id="orderBtn" onclick="submitOrder()">Envoyer la commande</button>
+</div>
+
+<!-- SUIVI -->
+<div class="sheet" id="trackSheet">
+  <div class="sheet-handle"></div>
+  <div class="status-view">
+    <div class="icon" id="trackIcon">🧾</div>
+    <h2 id="trackTitle">Commande envoyée</h2>
+    <p id="trackSub" style="color:var(--ink-soft);font-size:14px;">Numéro <span id="trackId" style="font-family:'IBM Plex Mono',monospace;"></span></p>
+    <div class="status-track">
+      <div class="step" data-s="nouvelle"><div class="dot">1</div><span>Reçue</span></div>
+      <div class="step" data-s="en_preparation"><div class="dot">2</div><span>Cuisine</span></div>
+      <div class="step" data-s="prete"><div class="dot">3</div><span>Prête</span></div>
+      <div class="step" data-s="servie"><div class="dot">4</div><span>Servie</span></div>
+    </div>
+    <button class="primary-btn" onclick="closeAllSheets()">Continuer ma commande</button>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+  const params = new URLSearchParams(location.search);
+  const tableId = params.get('table') || 'T1';
+  let menu = [], cart = [], currentOrderId = null, pollTimer = null;
+
+  document.getElementById('tableLabel').textContent = 'Table : ' + tableId;
+
+  async function init(){
+    try{
+      const config = await SmartQRApi.get('getConfig');
+      if(config.NomRestaurant) document.getElementById('restoName').textContent = config.NomRestaurant;
+    }catch(e){}
+    try{
+      menu = await SmartQRApi.get('getMenu');
+      renderCats(); renderMenu();
+    }catch(e){
+      document.getElementById('menuRoot').innerHTML = '<div class="empty">Impossible de charger le menu.<br>Vérifie SMARTQR_API_URL dans config.js.</div>';
+    }
+  }
+
+  function renderCats(){
+    const bar = document.getElementById('catsBar');
+    bar.innerHTML = menu.map((c,i)=>`<div class="cat-chip ${i===0?'active':''}" onclick="scrollToCat('${c.id}',this)">${c.nom}</div>`).join('');
+  }
+  function scrollToCat(id, el){
+    document.querySelectorAll('.cat-chip').forEach(c=>c.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('cat-'+id).scrollIntoView({behavior:'smooth', block:'start'});
+  }
+  function renderMenu(){
+    const root = document.getElementById('menuRoot');
+    if(menu.length===0){ root.innerHTML = '<div class="empty">Aucun produit disponible pour le moment.</div>'; return; }
+    root.innerHTML = menu.map(c=>`
+      <section class="cat-section" id="cat-${c.id}">
+        <h2>${c.nom}</h2>
+        ${c.produits.map(p=>`
+          <div class="product">
+            <div class="product-info">
+              <p class="pname">${p.nom}</p>
+              <p class="pdesc">${p.description||''}</p>
+              <p class="pmeta">${p.tempsPreparation?('⏱ '+p.tempsPreparation+' min · '):''}${p.allergenes?('⚠ '+p.allergenes):''}</p>
+            </div>
+            <div class="product-side">
+              <div class="price">${p.prix} DA</div>
+              <div id="qty-${p.id}">${qtyControl(p)}</div>
+            </div>
+          </div>
+        `).join('')}
+      </section>
+    `).join('');
+  }
+  function qtyControl(p){
+    const line = cart.find(i=>i.id===p.id);
+    if(!line) return `<button class="add-btn" onclick="addToCart('${p.id}')">+</button>`;
+    return `<div class="qty-control"><button onclick="changeQty('${p.id}',-1)">–</button><span>${line.qte}</span><button onclick="changeQty('${p.id}',1)">+</button></div>`;
+  }
+  function findProduct(id){ for(const c of menu){ const p=c.produits.find(x=>x.id===id); if(p) return p; } }
+  function addToCart(id){ const p=findProduct(id); cart.push({id:p.id,nom:p.nom,prix:p.prix,qte:1}); refreshQty(id); updateCartBadge(); }
+  function changeQty(id, delta){
+    const line = cart.find(i=>i.id===id);
+    line.qte += delta;
+    if(line.qte<=0) cart = cart.filter(i=>i.id!==id);
+    refreshQty(id); updateCartBadge();
+  }
+  function refreshQty(id){ const p=findProduct(id); document.getElementById('qty-'+id).innerHTML = qtyControl(p); }
+  function updateCartBadge(){
+    const count = cart.reduce((s,i)=>s+i.qte,0);
+    const badge = document.getElementById('cartCount');
+    if(count>0){ badge.style.display='flex'; badge.textContent = count; } else badge.style.display='none';
+  }
+
+  function openCart(){
+    if(cart.length===0){ alert('Votre panier est vide.'); return; }
+    document.getElementById('cartLines').innerHTML = cart.map(i=>`
+      <div class="cart-line"><div><div class="l-name">${i.nom}</div><div class="l-meta">${i.qte} × ${i.prix} DA</div></div><div class="l-meta">${i.qte*i.prix} DA</div></div>
+    `).join('');
+    document.getElementById('cartTotal').textContent = cart.reduce((s,i)=>s+i.qte*i.prix,0) + ' DA';
+    showSheet('cartSheet');
+  }
+  function showSheet(id){ document.getElementById('overlay').classList.add('open'); document.getElementById(id).classList.add('open'); }
+  function closeAllSheets(){ document.getElementById('overlay').classList.remove('open'); document.querySelectorAll('.sheet').forEach(s=>s.classList.remove('open')); }
+
+  async function submitOrder(){
+    const btn = document.getElementById('orderBtn');
+    btn.disabled = true; btn.textContent = 'Envoi en cours…';
+    const notes = document.getElementById('orderNotes').value;
+    try{
+      const res = await SmartQRApi.post('createOrder', { tableId, items: cart, notes });
+      if(res.ok){
+        currentOrderId = res.commandeId;
+        cart = []; updateCartBadge(); renderMenu();
+        document.getElementById('trackId').textContent = '#' + res.commandeId.split('_')[1];
+        closeAllSheets(); showSheet('trackSheet');
+        pollOrderStatus();
+      } else { alert(res.error || 'Erreur lors de la commande.'); }
+    }catch(e){ alert('Erreur réseau. Réessaie.'); }
+    btn.disabled = false; btn.textContent = 'Envoyer la commande';
+  }
+
+  function pollOrderStatus(){
+    if(pollTimer) clearInterval(pollTimer);
+    updateTrackUI('nouvelle');
+    pollTimer = setInterval(async ()=>{
+      if(!currentOrderId) return;
+      const order = await SmartQRApi.get('getOrder', {id: currentOrderId});
+      if(order && order.statut) updateTrackUI(order.statut);
+      if(order.statut === 'servie') clearInterval(pollTimer);
+    }, 6000);
+  }
+  function updateTrackUI(statut){
+    const order = ['nouvelle','en_preparation','prete','servie'];
+    const idx = order.indexOf(statut);
+    document.querySelectorAll('.step').forEach(step=>{
+      const sIdx = order.indexOf(step.dataset.s);
+      step.classList.remove('done','current');
+      if(sIdx < idx) step.classList.add('done');
+      else if(sIdx === idx) step.classList.add('current');
+    });
+    const titles = {nouvelle:'Commande envoyée', en_preparation:'En préparation en cuisine', prete:'Votre commande est prête !', servie:'Bon appétit 🍽️'};
+    document.getElementById('trackTitle').textContent = titles[statut] || 'Commande envoyée';
+  }
+
+  init();
+</script>
+</body>
+</html>

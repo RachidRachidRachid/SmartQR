@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Écran Cuisine — SmartQR</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#141414; --panel:#1E1B18; --paper:#FDFBF6; --ink:#211D18;
+    --saffron:#E8A33D; --basil:#4C8C4A; --brick:#C1483D; --line:#3A352E;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:#F2EFE9;font-family:'Inter',sans-serif;}
+  header{padding:16px 24px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);}
+  header h1{font-family:'Fraunces',serif;font-size:20px;margin:0;}
+  .clock{font-family:'IBM Plex Mono',monospace;color:#9C9484;font-size:13px;}
+  .cols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;padding:20px;}
+  .col-head{font-family:'IBM Plex Mono',monospace;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#9C9484;margin-bottom:12px;display:flex;justify-content:space-between;}
+  .tickets{display:flex;flex-direction:column;gap:14px;}
+
+  /* --- ticket de cuisine : effet chit papier avec bord perforé --- */
+  .ticket{
+    background:var(--paper); color:var(--ink); border-radius:2px;
+    padding:16px 16px 14px; position:relative;
+    box-shadow:0 6px 16px rgba(0,0,0,.35), 0 1px 0 rgba(255,255,255,.4) inset;
+    transform:rotate(-0.4deg);
+  }
+  .ticket:nth-child(even){transform:rotate(0.5deg);}
+  .ticket::before{
+    content:''; position:absolute; top:-6px; left:0; right:0; height:12px;
+    background-image:radial-gradient(circle, var(--bg) 3px, transparent 3.5px);
+    background-size:16px 12px; background-repeat:repeat-x; background-position:4px 0;
+  }
+  .ticket-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px dashed var(--line);padding-bottom:8px;margin-bottom:8px;}
+  .ticket-table{font-family:'Fraunces',serif;font-weight:700;font-size:17px;}
+  .ticket-id{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#7a7263;}
+  .ticket-time{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--brick);font-weight:600;}
+  .ticket-item{display:flex;justify-content:space-between;font-size:14px;padding:3px 0;}
+  .ticket-item .q{font-family:'IBM Plex Mono',monospace;font-weight:700;color:var(--brick);margin-right:6px;}
+  .ticket-notes{margin-top:8px;font-size:12px;font-style:italic;color:#7a7263;}
+  .ticket-actions{margin-top:12px;display:flex;gap:8px;}
+  .ticket-actions button{flex:1;border:none;border-radius:8px;padding:9px;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;cursor:pointer;}
+  .btn-start{background:var(--saffron);color:var(--ink);}
+  .btn-ready{background:var(--basil);color:#fff;}
+  .btn-served{background:var(--ink);color:var(--paper);}
+
+  .empty-col{color:#5c564a;font-size:13px;text-align:center;padding:30px 0;font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍳 Écran Cuisine</h1>
+  <div class="clock" id="clock"></div>
+</header>
+<div class="cols">
+  <div>
+    <div class="col-head"><span>Nouvelles</span><span id="count-nouvelle">0</span></div>
+    <div class="tickets" id="col-nouvelle"></div>
+  </div>
+  <div>
+    <div class="col-head"><span>En préparation</span><span id="count-en_preparation">0</span></div>
+    <div class="tickets" id="col-en_preparation"></div>
+  </div>
+  <div>
+    <div class="col-head"><span>Prêtes</span><span id="count-prete">0</span></div>
+    <div class="tickets" id="col-prete"></div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+  function tick(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString('fr-FR'); }
+  setInterval(tick,1000); tick();
+
+  const cols = {nouvelle:[], en_preparation:[], prete:[]};
+  const nextStatus = {nouvelle:'en_preparation', en_preparation:'prete', prete:'servie'};
+  const actionLabel = {nouvelle:'Commencer', en_preparation:'Marquer prête', prete:'Marquer servie'};
+  const actionClass = {nouvelle:'btn-start', en_preparation:'btn-ready', prete:'btn-served'};
+
+  async function loadOrders(){
+    try{
+      const [n,p,r] = await Promise.all([
+        SmartQRApi.get('getOrders',{statut:'nouvelle'}),
+        SmartQRApi.get('getOrders',{statut:'en_preparation'}),
+        SmartQRApi.get('getOrders',{statut:'prete'})
+      ]);
+      render('nouvelle', n); render('en_preparation', p); render('prete', r);
+    }catch(e){ console.error(e); }
+  }
+
+  function timeAgo(dateStr){
+    const mins = Math.floor((Date.now() - new Date(dateStr).getTime())/60000);
+    return mins<1 ? 'à l\'instant' : mins+' min';
+  }
+
+  function render(statut, orders){
+    const col = document.getElementById('col-'+statut);
+    document.getElementById('count-'+statut).textContent = orders.length;
+    if(orders.length===0){ col.innerHTML = '<div class="empty-col">Aucune commande</div>'; return; }
+    col.innerHTML = orders.map(o=>`
+      <div class="ticket">
+        <div class="ticket-head">
+          <span class="ticket-table">Table ${o.tableId}</span>
+          <span class="ticket-id">#${o.id.split('_')[1]}</span>
+          <span class="ticket-time">${timeAgo(o.dateHeure)}</span>
+        </div>
+        ${o.items.map(it=>`<div class="ticket-item"><span><span class="q">${it.qte}×</span>${it.nom}</span></div>`).join('')}
+        ${o.notes?`<div class="ticket-notes">📝 ${o.notes}</div>`:''}
+        <div class="ticket-actions">
+          <button class="${actionClass[statut]}" onclick="advance('${o.id}','${nextStatus[statut]}')">${actionLabel[statut]}</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  async function advance(id, statut){
+    await SmartQRApi.post('updateOrderStatus', {commandeId:id, statut});
+    loadOrders();
+  }
+
+  loadOrders();
+  setInterval(loadOrders, 5000);
+</script>
+</body>
+</html>

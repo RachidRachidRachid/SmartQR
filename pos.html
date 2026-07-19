@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caisse — SmartQR</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#141414; --panel:#1E1B18; --paper:#FDFBF6; --ink:#211D18;
+    --saffron:#E8A33D; --basil:#4C8C4A; --brick:#C1483D; --line:#3A352E;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:#F2EFE9;font-family:'Inter',sans-serif;display:flex;height:100vh;}
+  h1{font-family:'Fraunces',serif;font-size:19px;margin:0;}
+  .list-panel{width:38%;border-right:1px solid var(--line);display:flex;flex-direction:column;}
+  .list-panel header{padding:16px 20px;border-bottom:1px solid var(--line);}
+  .order-list{overflow-y:auto;flex:1;padding:10px;}
+  .order-row{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;}
+  .order-row.active{border-color:var(--saffron);}
+  .order-row .t{font-family:'Fraunces',serif;font-weight:600;}
+  .order-row .m{font-family:'IBM Plex Mono',monospace;color:var(--saffron);}
+  .order-row .sub{font-size:11px;color:#9C9484;font-family:'IBM Plex Mono',monospace;}
+
+  .detail-panel{flex:1;padding:24px 32px;overflow-y:auto;}
+  .receipt{background:var(--paper);color:var(--ink);border-radius:8px;max-width:380px;margin:0 auto;padding:24px;font-family:'IBM Plex Mono',monospace;}
+  .receipt h2{font-family:'Fraunces',serif;text-align:center;margin:0 0 4px;}
+  .receipt .sub{text-align:center;font-size:11px;color:#7a7263;margin-bottom:16px;}
+  .receipt .line{display:flex;justify-content:space-between;font-size:13px;padding:4px 0;border-bottom:1px dashed #ddd6c8;}
+  .receipt .total-line{display:flex;justify-content:space-between;font-weight:700;font-size:16px;padding-top:12px;margin-top:8px;border-top:2px solid var(--ink);}
+  .pay-modes{display:flex;gap:8px;margin-top:20px;}
+  .pay-modes button{flex:1;padding:12px;border:1px solid var(--line);background:var(--panel);color:#F2EFE9;border-radius:10px;font-family:'IBM Plex Mono',monospace;font-size:12px;cursor:pointer;}
+  .pay-modes button:hover{border-color:var(--saffron);}
+  .confirm-btn{width:100%;margin-top:14px;background:var(--basil);color:#fff;border:none;border-radius:10px;padding:14px;font-family:'IBM Plex Mono',monospace;font-weight:700;cursor:pointer;}
+  .empty{color:#9C9484;text-align:center;margin-top:120px;font-family:'IBM Plex Mono',monospace;}
+</style>
+</head>
+<body>
+  <div class="list-panel">
+    <header><h1>💳 Caisse</h1></header>
+    <div class="order-list" id="orderList"></div>
+  </div>
+  <div class="detail-panel" id="detailPanel"><div class="empty">Sélectionne une commande à encaisser</div></div>
+
+<script src="config.js"></script>
+<script>
+  let orders = [], selected = null, selectedMode = 'especes';
+
+  async function loadOrders(){
+    const prete = await SmartQRApi.get('getOrders', {statut:'prete'});
+    const servie = await SmartQRApi.get('getOrders', {statut:'en_preparation'});
+    orders = [...prete, ...servie];
+    renderList();
+  }
+
+  function renderList(){
+    const el = document.getElementById('orderList');
+    if(orders.length===0){ el.innerHTML = '<div class="empty">Aucune commande en attente</div>'; return; }
+    el.innerHTML = orders.map(o=>`
+      <div class="order-row ${selected&&selected.id===o.id?'active':''}" onclick="selectOrder('${o.id}')">
+        <div><div class="t">Table ${o.tableId}</div><div class="sub">#${o.id.split('_')[1]} · ${o.statut}</div></div>
+        <div class="m">${o.total} DA</div>
+      </div>
+    `).join('');
+  }
+
+  function selectOrder(id){
+    selected = orders.find(o=>o.id===id);
+    renderList(); renderDetail();
+  }
+
+  function renderDetail(){
+    const el = document.getElementById('detailPanel');
+    if(!selected){ el.innerHTML = '<div class="empty">Sélectionne une commande à encaisser</div>'; return; }
+    el.innerHTML = `
+      <div class="receipt">
+        <h2>Ticket</h2>
+        <div class="sub">Table ${selected.tableId} · #${selected.id.split('_')[1]}</div>
+        ${selected.items.map(it=>`<div class="line"><span>${it.qte}× ${it.nom}</span><span>${it.qte*it.prixUnitaire} DA</span></div>`).join('')}
+        <div class="total-line"><span>TOTAL</span><span>${selected.total} DA</span></div>
+        <div class="pay-modes">
+          <button id="mode-especes" onclick="setMode('especes')">Espèces</button>
+          <button id="mode-carte" onclick="setMode('carte')">Carte</button>
+          <button id="mode-mobile" onclick="setMode('mobile')">Paiement mobile</button>
+        </div>
+        <button class="confirm-btn" onclick="confirmPayment()">Encaisser ${selected.total} DA</button>
+      </div>
+    `;
+    setMode('especes');
+  }
+
+  function setMode(mode){
+    selectedMode = mode;
+    ['especes','carte','mobile'].forEach(m=>{
+      const btn = document.getElementById('mode-'+m);
+      if(btn) btn.style.borderColor = (m===mode) ? 'var(--saffron)' : 'var(--line)';
+    });
+  }
+
+  async function confirmPayment(){
+    await SmartQRApi.post('addPayment', {commandeId: selected.id, mode: selectedMode, montant: selected.total});
+    selected = null;
+    await loadOrders();
+    document.getElementById('detailPanel').innerHTML = '<div class="empty">✅ Paiement enregistré</div>';
+  }
+
+  loadOrders();
+  setInterval(loadOrders, 8000);
+</script>
+</body>
+</html>
