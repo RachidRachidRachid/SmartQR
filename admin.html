@@ -3,156 +3,488 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dashboard Admin — SmartQR</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<title>Dashboard — SmartQR</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg:#141414; --panel:#1E1B18; --paper:#FDFBF6; --ink:#211D18;
-    --saffron:#E8A33D; --basil:#4C8C4A; --brick:#C1483D; --line:#3A352E;
+    --saffron:#E8A33D; --basil:#4C8C4A; --brick:#C1483D; --line:#3A352E; --soft:#9C9484;
   }
   *{box-sizing:border-box;}
   body{margin:0;background:var(--bg);color:#F2EFE9;font-family:'Inter',sans-serif;padding:24px 32px 60px;}
-  h1, h2{font-family:'Fraunces',serif; margin:0 0 10px;}
-  .sub{color:#9C9484;font-size:13px;margin-bottom:20px;}
-  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:32px;}
+  h1{font-family:'Fraunces',serif;font-size:24px;margin:0 0 4px;}
+  .sub{color:var(--soft);font-size:13px;margin-bottom:20px;}
+
+  /* --- Connexion admin (code) --- */
+  .login-screen{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px;}
+  .login-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:32px;width:340px;text-align:center;}
+  .login-card .logo{font-size:42px;}
+  .login-card input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:#F2EFE9;font-family:'IBM Plex Mono',monospace;font-size:14px;margin:14px 0;text-align:center;letter-spacing:.15em;}
+  .login-error{color:var(--brick);font-size:12px;margin-top:8px;}
+
+  .primary-btn{width:100%;background:var(--saffron);color:var(--ink);border:none;border-radius:10px;padding:13px;font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:13px;cursor:pointer;}
+  .ghost-btn{width:100%;background:transparent;color:#F2EFE9;border:1px solid var(--line);border-radius:10px;padding:13px;font-family:'IBM Plex Mono',monospace;font-size:13px;cursor:pointer;}
+
+  /* --- Onglets --- */
+  .tabs{display:flex;gap:6px;margin-bottom:24px;flex-wrap:wrap;}
+  .tab-btn{background:var(--panel);border:1px solid var(--line);color:#F2EFE9;padding:10px 18px;border-radius:20px;font-family:'IBM Plex Mono',monospace;font-size:13px;cursor:pointer;}
+  .tab-btn.active{background:var(--saffron);color:var(--ink);border-color:var(--saffron);font-weight:700;}
+  .tab{display:none;}
+  .tab.active{display:block;}
+
+  /* --- Dashboard (existants) --- */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:32px;}
   .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;}
-  .kpi .label{font-family:'IBM Plex Mono',monospace;font-size:11px;color:#9C9484;text-transform:uppercase;}
-  .kpi .value{font-family:'Fraunces',serif;font-size:28px;font-weight:700;color:var(--saffron);margin-top:4px;}
-  
-  /* Formulaire et Connexion */
-  .auth-box { background: var(--panel); border: 1px dashed var(--saffron); border-radius: 14px; padding: 24px; text-align: center; max-width: 400px; margin: 40px auto; }
-  .input-field { width: 100%; padding: 12px; margin: 8px 0; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: #fff; font-family: monospace; }
-  .btn{ background: var(--saffron); color: var(--ink); border: none; border-radius: 8px; padding: 12px 24px; cursor: pointer; font-weight: bold; width: 100%; font-family: sans-serif;}
-  
-  .hidden-panel { display: none; }
-  .grid-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px; margin-top: 24px; }
-  .panel-card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
-  .preview-img { width: 120px; height: 120px; object-fit: cover; border-radius: 8px; display: none; margin-top: 10px; border: 1px solid var(--line); }
+  .kpi .label{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;color:var(--soft);letter-spacing:.06em;}
+  .kpi .value{font-family:'Fraunces',serif;font-size:30px;font-weight:700;margin-top:6px;color:var(--saffron);}
+  .grid2{display:grid;grid-template-columns:1.2fr 1fr;gap:20px;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;}
+  .panel h2{font-family:'Fraunces',serif;font-size:16px;margin:0 0 14px;}
+  .panel-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;gap:8px;flex-wrap:wrap;}
+  .panel-head h2{margin:0;}
+  .top-row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px;}
+  .top-row .n{font-family:'IBM Plex Mono',monospace;color:var(--basil);font-weight:600;}
+  .status-bars{display:flex;flex-direction:column;gap:10px;}
+  .status-bar-row{display:flex;align-items:center;gap:10px;font-size:12px;font-family:'IBM Plex Mono',monospace;}
+  .status-bar-row .bar-bg{flex:1;height:8px;background:#2b2721;border-radius:4px;overflow:hidden;}
+  .status-bar-row .bar-fill{height:100%;background:var(--saffron);}
+  .qr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px;}
+  .qr-card{background:var(--paper);color:var(--ink);border-radius:12px;padding:16px;text-align:center;}
+  .qr-card img{width:140px;height:140px;}
+  .qr-card .t{font-family:'Fraunces',serif;font-weight:700;margin:8px 0 4px;}
+  .qr-card .u{font-family:'IBM Plex Mono',monospace;font-size:10px;color:#7a7263;word-break:break-all;}
+  .qr-card button{margin-top:10px;background:var(--ink);color:var(--paper);border:none;border-radius:8px;padding:8px 12px;font-size:11px;cursor:pointer;font-family:'IBM Plex Mono',monospace;}
+  .frontend-url-input{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:#F2EFE9;font-family:'IBM Plex Mono',monospace;font-size:12px;margin-bottom:16px;}
+
+  /* --- Mini boutons --- */
+  .mini-btn{display:inline-block;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 12px;font-size:12px;cursor:pointer;font-family:'IBM Plex Mono',monospace;font-weight:600;}
+  .mini-btn.danger{background:var(--brick);color:#fff;border-color:var(--brick);}
+  .mini-btn:hover{opacity:.9;}
+
+  /* --- Liste catégories / plats --- */
+  .row-item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);gap:10px;}
+  .row-main{display:flex;align-items:center;gap:12px;min-width:0;}
+  .row-emoji{font-size:24px;width:34px;text-align:center;flex:none;}
+  .row-title{font-weight:600;font-size:14px;}
+  .row-sub{font-size:11px;color:var(--soft);font-family:'IBM Plex Mono',monospace;}
+  .row-actions{display:flex;gap:6px;flex:none;}
+  .prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
+  .prod-card{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;}
+  .prod-card .thumb{height:96px;background:var(--line);display:flex;align-items:center;justify-content:center;font-size:38px;color:var(--soft);}
+  .prod-card .thumb img{width:100%;height:100%;object-fit:cover;}
+  .prod-card .pc-body{padding:10px;flex:1;display:flex;flex-direction:column;gap:4px;}
+  .prod-card .pc-name{font-weight:600;font-size:13px;}
+  .prod-card .pc-price{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--saffron);}
+  .prod-card .pc-actions{display:flex;gap:6px;margin-top:6px;}
+
+  /* --- Formulaire d'édition --- */
+  .edit-panel{margin-top:20px;}
+  .form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:12px;}
+  .field{display:flex;flex-direction:column;gap:4px;}
+  .field label{font-size:11px;color:var(--soft);font-family:'IBM Plex Mono',monospace;text-transform:uppercase;letter-spacing:.05em;}
+  .field input, .field select, .field textarea{
+    background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;color:#F2EFE9;font-family:'Inter',sans-serif;font-size:13px;width:100%;
+  }
+  .field textarea{min-height:60px;resize:vertical;}
+  .full{grid-column:1/-1;}
+  .checkbox{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0;}
+  .checkbox input{width:auto;}
+  .img-upload{display:flex;gap:14px;align-items:center;margin:14px 0;flex-wrap:wrap;}
+  .img-preview{width:110px;height:110px;border-radius:12px;background:var(--bg);border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--soft);font-size:12px;text-align:center;}
+  .img-preview img{width:100%;height:100%;object-fit:cover;}
+  .img-actions{display:flex;flex-direction:column;gap:8px;}
+  .form-actions{display:flex;gap:10px;margin-top:14px;}
+
+  .empty{color:var(--soft);font-size:13px;padding:20px 0;font-family:'IBM Plex Mono',monospace;}
 </style>
 </head>
 <body>
 
-  <h1>📊 SmartQR Restaurant Dashboard</h1>
-  <div class="sub" id="dateLabel"></div>
+<!-- ÉCRAN DE CONNEXION (code admin) -->
+<div class="login-screen" id="loginScreen">
+  <div class="login-card">
+    <div class="logo">🔐</div>
+    <h1>Accès admin</h1>
+    <p class="sub">Saisis le code pour gérer le menu et l'apparence.</p>
+    <input type="password" id="adminCodeInput" placeholder="CODE" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="primary-btn" onclick="doLogin()">Entrer</button>
+    <p class="login-error" id="loginError" style="display:none">Code incorrect.</p>
+  </div>
+</div>
 
-  <!-- Bloc de Sécurité admin/admin -->
-  <div class="auth-box" id="lockScreen">
-    <h3>🔒 Accès Administrateur Unique</h3>
-    <input type="text" id="userIn" class="input-field" placeholder="Identifiant">
-    <input type="password" id="passIn" class="input-field" placeholder="Mot de passe">
-    <button class="btn" onclick="verifyLogin()">Se connecter</button>
+<!-- APPLICATION -->
+<div id="appScreen" style="display:none;">
+  <h1>📊 SmartQR — Admin</h1>
+  <div class="sub">Gestion du restaurant, du menu et de l'apparence.</div>
+
+  <div class="tabs">
+    <button class="tab-btn active" onclick="switchTab('dashboard')">📊 Dashboard</button>
+    <button class="tab-btn" onclick="switchTab('menu')">🍽️ Menu</button>
+    <button class="tab-btn" onclick="switchTab('apparence')">🎨 Apparence</button>
   </div>
 
-  <!-- Zone Principale à affichage dynamique -->
-  <div id="mainDashboard" class="hidden-panel">
+  <!-- ============ DASHBOARD ============ -->
+  <div class="tab active" id="tab-dashboard">
     <div class="kpis">
-      <div class="kpi"><div class="label">Chiffre d'Affaires</div><div class="value" id="kpi-ca">—</div></div>
-      <div class="kpi"><div class="label">Commandes du jour</div><div class="value" id="kpi-nb">—</div></div>
-      <div class="kpi"><div class="label">Panier Moyen</div><div class="value" id="kpi-panier">—</div></div>
+      <div class="kpi"><div class="label">CA du jour</div><div class="value" id="kpi-ca">—</div></div>
+      <div class="kpi"><div class="label">Commandes</div><div class="value" id="kpi-nb">—</div></div>
+      <div class="kpi"><div class="label">Panier moyen</div><div class="value" id="kpi-panier">—</div></div>
+      <div class="kpi"><div class="label">En cuisine</div><div class="value" id="kpi-encours">—</div></div>
     </div>
-
-    <div class="grid-2">
-      <!-- Formulaire d'Ajout Paramétrique Modulaire -->
-      <div class="panel-card">
-        <h2>🍲 Ajouter / Modifier un Plat</h2>
-        <form id="dishForm" onsubmit="uploadPlat(event)">
-          <label style="font-size:11px; color:#9C9484;">Nom du Plat (Français | English | العربية)</label>
-          <input type="text" id="pNom" class="input-field" placeholder="Ex: Salade César | Caesar Salad | سلطة سيزر" required>
-          
-          <label style="font-size:11px; color:#9C9484;">Description (Français | English | العربية)</label>
-          <input type="text" id="pDesc" class="input-field" placeholder="Ex: Poulet, parmesan... | Chicken, parmesan... | دجاج، جبن..." required>
-          
-          <div style="display:flex; gap:10px;">
-            <input type="text" id="pCat" class="input-field" placeholder="Catégorie (Ex: CAT1)" required>
-            <input type="number" id="pPrix" class="input-field" placeholder="Prix en DA" required>
-          </div>
-
-          <label style="font-size:11px; color:#9C9484;">📷 Image (Depuis l'appareil photo ou la galerie)</label>
-          <input type="file" id="pFile" accept="image/*" capture="environment" class="input-field" onchange="processFile()">
-          <img id="imgView" class="preview-img" alt="Aperçu">
-
-          <button type="submit" class="btn" style="background:var(--basil); color:white; margin-top:14px;">💾 Sauvegarder dans la base de données</button>
-        </form>
+    <div class="grid2">
+      <div class="panel">
+        <h2>Top produits du jour</h2>
+        <div id="topProduits"></div>
       </div>
-
-      <!-- QR Codes Section -->
-      <div class="panel-card">
-        <h2>📍 Configuration Tables & QR</h2>
-        <input class="input-field" id="frontUrl" value="https://votre-compte.github.io/smartqr/">
-        <button class="btn" onclick="loadQRCodes()" style="margin-bottom:14px;">Générer les QR Codes</button>
-        <div id="qrContainer" style="display:grid; grid-template-columns:1fr 1fr; gap:10px; max-height:350px; overflow-y:auto;"></div>
+      <div class="panel">
+        <h2>Répartition des statuts</h2>
+        <div class="status-bars" id="statusBars"></div>
       </div>
+    </div>
+    <div class="panel" style="margin-top:20px;">
+      <h2>QR Codes des tables</h2>
+      <p class="sub" style="margin-bottom:10px;">Renseigne l'URL de ton menu client, puis imprime les QR codes.</p>
+      <input class="frontend-url-input" id="frontendUrl" placeholder="https://ton-compte.github.io/smartqr/" value="https://ton-compte.github.io/smartqr/">
+      <div class="qr-grid" id="qrGrid"></div>
     </div>
   </div>
+
+  <!-- ============ MENU ============ -->
+  <div class="tab" id="tab-menu">
+    <div class="grid2">
+      <div class="panel">
+        <div class="panel-head"><h2>Catégories</h2><button class="mini-btn" onclick="newCategory()">+ Ajouter</button></div>
+        <div id="catList"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Plats</h2>
+          <select id="prodFilter" onchange="renderProducts()" style="background:var(--bg);color:#F2EFE9;border:1px solid var(--line);border-radius:8px;padding:7px;font-size:12px;"></select>
+          <button class="mini-btn" onclick="newProduct()">+ Ajouter</button>
+        </div>
+        <div id="prodList" class="prod-grid"></div>
+      </div>
+    </div>
+    <div class="panel edit-panel" id="editPanel" style="display:none;margin-top:20px;"></div>
+  </div>
+
+  <!-- ============ APPARENCE ============ -->
+  <div class="tab" id="tab-apparence">
+    <div class="grid2">
+      <div class="panel">
+        <h2>Restaurant</h2>
+        <div class="field" style="margin-bottom:12px;"><label>Nom</label><input id="cfgName"></div>
+        <div class="field" style="margin-bottom:12px;"><label>Accroche / slogan</label><input id="cfgTagline"></div>
+        <div class="field" style="margin-bottom:12px;"><label>Langues actives</label>
+          <div id="cfgLangues" style="display:flex;gap:14px;flex-wrap:wrap;"></div>
+        </div>
+        <div class="field"><label>Code admin</label><input id="cfgAdminCode" type="password" placeholder="admin"></div>
+      </div>
+      <div class="panel">
+        <h2>En-tête (bannière)</h2>
+        <div class="img-upload">
+          <div class="img-preview" id="headerPreview"><span>Aucune image</span></div>
+          <div class="img-actions">
+            <label class="mini-btn">🖼️ Galerie<input type="file" accept="image/*" hidden onchange="onAppearanceImage('header',event)"></label>
+            <label class="mini-btn">📷 Appareil photo<input type="file" accept="image/*" capture="environment" hidden onchange="onAppearanceImage('header',event)"></label>
+            <button class="mini-btn danger" type="button" onclick="clearAppearanceImage('header')">Supprimer</button>
+          </div>
+        </div>
+        <div class="field"><label>Texte sous le nom</label><input id="cfgHeaderText" placeholder="Ex : Cuisine authentique depuis 1998"></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:20px;">
+      <h2>Pied de page</h2>
+      <div class="img-upload">
+        <div class="img-preview" id="footerPreview"><span>Aucune image</span></div>
+        <div class="img-actions">
+          <label class="mini-btn">🖼️ Galerie<input type="file" accept="image/*" hidden onchange="onAppearanceImage('footer',event)"></label>
+          <label class="mini-btn">📷 Appareil photo<input type="file" accept="image/*" capture="environment" hidden onchange="onAppearanceImage('footer',event)"></label>
+          <button class="mini-btn danger" type="button" onclick="clearAppearanceImage('footer')">Supprimer</button>
+        </div>
+      </div>
+      <div class="field"><label>Texte du pied de page</label><input id="cfgFooterText" placeholder="Ex : Merci de votre visite · +213 ..."></div>
+      <button class="primary-btn" style="margin-top:14px;" onclick="saveAppearance()">Enregistrer l'apparence</button>
+    </div>
+  </div>
+</div>
 
 <script src="config.js"></script>
 <script>
-  document.getElementById('dateLabel').textContent = new Date().toLocaleDateString('fr-FR', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
-  let base64String = "";
-
-  function verifyLogin() {
-    const u = document.getElementById('userIn').value;
-    const p = document.getElementById('passIn').value;
-    if(u === 'admin' && p === 'admin') {
-      document.getElementById('lockScreen').style.display = 'none';
-      document.getElementById('mainDashboard').classList.remove('hidden-panel');
-      runDashboard();
+  /* ====================== CONNEXION ====================== */
+  let store = null;
+  function getStore(){
+    return SmartQRStore.load() || { categories:[], produits:[], config:{}, header:{}, footer:{}, langues:['fr','ar','en'], adminCode:'' };
+  }
+  function doLogin(){
+    store = getStore();
+    const code = store.adminCode || SMARTQR_ADMIN_DEFAULT_CODE;
+    const val = document.getElementById('adminCodeInput').value;
+    if(val === code){
+      document.getElementById('loginScreen').style.display='none';
+      document.getElementById('appScreen').style.display='block';
+      bootAdmin();
     } else {
-      alert('Identifiants incorrects.');
+      const e = document.getElementById('loginError'); e.style.display='block';
     }
   }
-
-  function processFile() {
-    const file = document.getElementById('pFile').files[0];
-    if (!file) return;
-    const r = new FileReader();
-    r.onloadend = function() {
-      base64String = r.result;
-      const view = document.getElementById('imgView');
-      view.src = r.result; view.style.display = "block";
-    };
-    r.readAsDataURL(file);
+  function switchTab(name){
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    event.target.classList.add('active');
+    document.getElementById('tab-'+name).classList.add('active');
+    if(name==='menu') renderMenuManager();
+    if(name==='apparence') renderAppearance();
   }
 
-  async function uploadPlat(e) {
-    e.preventDefault();
-    const payload = {
-      ID: "PROD_" + new Date().getTime(),
-      Nom: document.getElementById('pNom').value,
-      Description: document.getElementById('pDesc').value,
-      CategorieID: document.getElementById('pCat').value,
-      Prix: Number(document.getElementById('pPrix').value),
-      Image: base64String,
-      Disponible: true
-    };
-    
-    const res = await SmartQRApi.post('upsertProduit', { produit: payload });
-    if(res.ok) {
-      alert('Plat envoyé avec succès !');
-      document.getElementById('dishForm').reset();
-      document.getElementById('imgView').style.display = "none";
-      base64String = "";
-      runDashboard();
-    }
+  function bootAdmin(){
+    loadDashboard(); loadQRCodes();
+    setInterval(loadDashboard, 10000);
   }
 
-  async function runDashboard() {
-    const d = await SmartQRApi.get('getDashboard');
-    document.getElementById('kpi-ca').textContent = d.ca + ' DA';
-    document.getElementById('kpi-nb').textContent = d.nbCommandes;
-    document.getElementById('kpi-panier').textContent = d.panierMoyen + ' DA';
+  /* ====================== DASHBOARD (existants) ====================== */
+  document.getElementById('dateLabel') && (document.getElementById('dateLabel').textContent = '');
+  async function loadDashboard(){
+    try{
+      const d = await SmartQRApi.get('getDashboard');
+      document.getElementById('kpi-ca').textContent = d.ca + ' DA';
+      document.getElementById('kpi-nb').textContent = d.nbCommandes;
+      document.getElementById('kpi-panier').textContent = d.panierMoyen + ' DA';
+      document.getElementById('kpi-encours').textContent = (d.parStatut.nouvelle||0) + (d.parStatut.en_preparation||0);
+      document.getElementById('topProduits').innerHTML = d.topProduits.length
+        ? d.topProduits.map(p=>`<div class="top-row"><span>${smartqrEsc(p.nom)}</span><span class="n">${p.qte} vendus</span></div>`).join('')
+        : '<div class="top-row">Aucune vente aujourd\'hui</div>';
+      const max = Math.max(...Object.values(d.parStatut), 1);
+      document.getElementById('statusBars').innerHTML = Object.entries(d.parStatut).map(([s,v])=>`
+        <div class="status-bar-row"><span style="width:100px;">${s}</span><div class="bar-bg"><div class="bar-fill" style="width:${(v/max)*100}%"></div></div><span>${v}</span></div>
+      `).join('');
+    }catch(e){ console.error(e); }
   }
-
-  async function loadQRCodes() {
-    const tables = await SmartQRApi.get('getTables');
-    const base = document.getElementById('frontUrl').value.replace(/\/$/,'');
-    document.getElementById('qrContainer').innerHTML = tables.map(t => {
+  async function loadQRCodes(){
+    let tables = [];
+    try{ tables = await SmartQRApi.get('getTables'); }catch(e){}
+    renderQR(tables);
+  }
+  function renderQR(tables){
+    const base = document.getElementById('frontendUrl').value.replace(/\/$/,'');
+    document.getElementById('qrGrid').innerHTML = (tables||[]).map(t=>{
       const url = `${base}/index.html?table=${t.ID}`;
-      const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}`;
-      return `<div style="background:#fff; color:#000; padding:10px; text-align:center; border-radius:8px;">
-        <img src="${qrImg}" style="width:100px;"><br><b style="font-size:12px;">${t.Nom}</b>
-      </div>`;
+      const qrImg = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=${encodeURIComponent(url)}`;
+      return `<div class="qr-card"><img src="${qrImg}" alt="QR ${smartqrEsc(t.Nom)}"><div class="t">${smartqrEsc(t.Nom)}</div><div class="u">${smartqrEsc(t.Salle||'')}</div><button onclick="window.open('${qrImg}','_blank')">Télécharger</button></div>`;
     }).join('');
+  }
+  document.getElementById('frontendUrl').addEventListener('change', loadQRCodes);
+
+  /* ====================== GESTION MENU ====================== */
+  let editImage = null;   // image du plat en cours d'édition
+
+  function renderMenuManager(){
+    renderCategories();
+    renderProducts();
+  }
+
+  function renderCategories(){
+    const list = document.getElementById('catList');
+    const cats = (store.categories||[]).slice().sort((a,b)=>(a.ordre||0)-(b.ordre||0));
+    if(!cats.length){ list.innerHTML = '<div class="empty">Aucune catégorie. Clique sur « + Ajouter ».</div>'; return; }
+    list.innerHTML = cats.map(c=>`
+      <div class="row-item">
+        <div class="row-main"><span class="row-emoji">${c.emoji||'📁'}</span>
+          <div><div class="row-title">${smartqrEsc(c.nom)}</div><div class="row-sub">${smartqrEsc(c.nom_ar||'')} · ${smartqrEsc(c.nom_en||'')}</div></div>
+        </div>
+        <div class="row-actions">
+          <button class="mini-btn" onclick="editCategory('${c.id}')">Modifier</button>
+          <button class="mini-btn danger" onclick="deleteCategory('${c.id}')">Suppr.</button>
+        </div>
+      </div>`).join('');
+  }
+
+  function renderProducts(){
+    const list = document.getElementById('prodList');
+    const filter = document.getElementById('prodFilter').value;
+    // peupler le filtre une fois
+    document.getElementById('prodFilter').innerHTML = '<option value="">Toutes catégories</option>' +
+      (store.categories||[]).map(c=>`<option value="${c.id}" ${c.id===filter?'selected':''}>${smartqrEsc(c.nom)}</option>`).join('');
+    let prods = (store.produits||[]).slice();
+    if(filter) prods = prods.filter(p=>p.catId===filter);
+    prods.sort((a,b)=>(a.ordre||0)-(b.ordre||0));
+    if(!prods.length){ list.innerHTML = '<div class="empty">Aucun plat. Clique sur « + Ajouter ».</div>'; return; }
+    list.innerHTML = prods.map(p=>`
+      <div class="prod-card">
+        <div class="thumb">${p.image?`<img src="${p.image}" alt="">`:(p.emoji||'🍽️')}</div>
+        <div class="pc-body">
+          <div class="pc-name">${smartqrEsc(p.nom)}</div>
+          <div class="pc-price">${p.prix} DA</div>
+          <div class="pc-actions">
+            <button class="mini-btn" onclick="editProduct('${p.id}')">Modifier</button>
+            <button class="mini-btn danger" onclick="deleteProduct('${p.id}')">Suppr.</button>
+          </div>
+        </div>
+      </div>`).join('');
+  }
+
+  function catOptions(selected){
+    return (store.categories||[]).map(c=>`<option value="${c.id}" ${c.id===selected?'selected':''}>${smartqrEsc(c.nom)}</option>`).join('') || '<option value="">(crée une catégorie)</option>';
+  }
+
+  /* --- Catégories --- */
+  function newCategory(){ editImage=null; const panel=document.getElementById('editPanel'); panel.style.display='block'; panel.innerHTML = catForm({id:'CAT'+(Date.now()),ordre:(store.categories.length+1)}); }
+  function editCategory(id){
+    const c = (store.categories||[]).find(x=>x.id===id); if(!c) return;
+    editImage=null;
+    const panel=document.getElementById('editPanel'); panel.style.display='block'; panel.innerHTML = catForm(c);
+  }
+  function catForm(c){
+    return `
+      <h2>${c._id?'Modifier la catégorie':'Nouvelle catégorie'}</h2>
+      <div class="form-grid">
+        <div class="field"><label>Nom (FR)</label><input id="f_nom" value="${smartqrEsc(c.nom||'')}"></div>
+        <div class="field"><label>Nom (AR)</label><input id="f_nom_ar" dir="rtl" value="${smartqrEsc(c.nom_ar||'')}"></div>
+        <div class="field"><label>Nom (EN)</label><input id="f_nom_en" value="${smartqrEsc(c.nom_en||'')}"></div>
+        <div class="field"><label>Emoji / symbole</label><input id="f_emoji" maxlength="4" value="${smartqrEsc(c.emoji||'')}" placeholder="🍔"></div>
+        <div class="field"><label>Ordre d'affichage</label><input id="f_ordre" type="number" value="${c.ordre||0}"></div>
+      </div>
+      <div class="form-actions">
+        <button class="primary-btn" onclick="saveCategory('${c.id}')">Enregistrer</button>
+        <button class="ghost-btn" onclick="closeEdit()">Annuler</button>
+      </div>`;
+  }
+  function saveCategory(id){
+    const data = {
+      id, nom:document.getElementById('f_nom').value,
+      nom_ar:document.getElementById('f_nom_ar').value,
+      nom_en:document.getElementById('f_nom_en').value,
+      emoji:document.getElementById('f_emoji').value,
+      ordre:parseInt(document.getElementById('f_ordre').value||0,10)
+    };
+    store.categories = store.categories||[];
+    const i = store.categories.findIndex(x=>x.id===id);
+    if(i>=0) store.categories[i]=data; else store.categories.push(data);
+    SmartQRStore.save(store); closeEdit(); renderCategories();
+  }
+  function deleteCategory(id){
+    if(!confirm('Supprimer cette catégorie ?')) return;
+    store.categories = (store.categories||[]).filter(x=>x.id!==id);
+    store.produits = (store.produits||[]).filter(p=>p.catId!==id);
+    SmartQRStore.save(store); renderCategories(); renderProducts();
+  }
+
+  /* --- Plats --- */
+  function newProduct(){ editImage=null; const panel=document.getElementById('editPanel'); panel.style.display='block'; panel.innerHTML = prodForm({id:'PROD'+(Date.now()),ordre:(store.produits.length+1),disponible:true}); }
+  function editProduct(id){
+    const p = (store.produits||[]).find(x=>x.id===id); if(!p) return;
+    editImage = p.image || null;
+    const panel=document.getElementById('editPanel'); panel.style.display='block'; panel.innerHTML = prodForm(p);
+    refreshEditPreview();
+  }
+  function prodForm(p){
+    return `
+      <h2>${p._id?'Modifier le plat':'Nouveau plat'}</h2>
+      <div class="form-grid">
+        <div class="field"><label>Catégorie</label><select id="f_catId">${catOptions(p.catId)}</select></div>
+        <div class="field"><label>Emoji / symbole</label><input id="f_emoji" maxlength="4" value="${smartqrEsc(p.emoji||'')}" placeholder="🍔"></div>
+        <div class="field"><label>Nom (FR)</label><input id="f_nom" value="${smartqrEsc(p.nom||'')}"></div>
+        <div class="field"><label>Nom (AR)</label><input id="f_nom_ar" dir="rtl" value="${smartqrEsc(p.nom_ar||'')}"></div>
+        <div class="field"><label>Nom (EN)</label><input id="f_nom_en" value="${smartqrEsc(p.nom_en||'')}"></div>
+        <div class="field"><label>Prix (DA)</label><input id="f_prix" type="number" value="${p.prix||0}"></div>
+        <div class="field"><label>Temps (min)</label><input id="f_temps" type="number" value="${p.tempsPreparation||''}"></div>
+        <div class="field"><label>Allergènes</label><input id="f_allergenes" value="${smartqrEsc(p.allergenes||'')}"></div>
+        <div class="field"><label>Ordre</label><input id="f_ordre" type="number" value="${p.ordre||0}"></div>
+      </div>
+      <div class="field full"><label>Description (FR)</label><textarea id="f_desc">${smartqrEsc(p.description||'')}</textarea></div>
+      <div class="field full"><label>Description (AR)</label><textarea id="f_desc_ar" dir="rtl">${smartqrEsc(p.description_ar||'')}</textarea></div>
+      <div class="field full"><label>Description (EN)</label><textarea id="f_desc_en">${smartqrEsc(p.description_en||'')}</textarea></div>
+      <label class="checkbox"><input type="checkbox" id="f_dispo" ${p.disponible!==false?'checked':''}> Disponible</label>
+      <div class="img-upload">
+        <div class="img-preview" id="editPreview">${p.image?`<img src="${p.image}">`:'<span>Aucune image</span>'}</div>
+        <div class="img-actions">
+          <label class="mini-btn">🖼️ Galerie<input type="file" accept="image/*" hidden onchange="onEditImage(event)"></label>
+          <label class="mini-btn">📷 Appareil photo<input type="file" accept="image/*" capture="environment" hidden onchange="onEditImage(event)"></label>
+          <button class="mini-btn danger" type="button" onclick="clearEditImage()">Supprimer l'image</button>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button class="primary-btn" onclick="saveProduct('${p.id}')">Enregistrer</button>
+        <button class="ghost-btn" onclick="closeEdit()">Annuler</button>
+      </div>`;
+  }
+  function onEditImage(e){
+    const file = e.target.files[0]; if(!file) return;
+    smartqrCompressImage(file).then(d=>{ editImage=d; refreshEditPreview(); }).catch(()=>alert('Image impossible à charger.'));
+  }
+  function clearEditImage(){ editImage=null; refreshEditPreview(); }
+  function refreshEditPreview(){
+    const el = document.getElementById('editPreview');
+    if(!el) return;
+    el.innerHTML = editImage ? `<img src="${editImage}">` : '<span>Aucune image</span>';
+  }
+  function saveProduct(id){
+    const data = {
+      id, catId:document.getElementById('f_catId').value,
+      emoji:document.getElementById('f_emoji').value,
+      nom:document.getElementById('f_nom').value,
+      nom_ar:document.getElementById('f_nom_ar').value,
+      nom_en:document.getElementById('f_nom_en').value,
+      prix:parseFloat(document.getElementById('f_prix').value||0),
+      tempsPreparation:parseInt(document.getElementById('f_temps').value||0,10),
+      allergenes:document.getElementById('f_allergenes').value,
+      ordre:parseInt(document.getElementById('f_ordre').value||0,10),
+      description:document.getElementById('f_desc').value,
+      description_ar:document.getElementById('f_desc_ar').value,
+      description_en:document.getElementById('f_desc_en').value,
+      disponible:document.getElementById('f_dispo').checked,
+      image:editImage
+    };
+    store.produits = store.produits||[];
+    const i = store.produits.findIndex(x=>x.id===id);
+    if(i>=0) store.produits[i]=data; else store.produits.push(data);
+    SmartQRStore.save(store); closeEdit(); renderProducts();
+  }
+  function deleteProduct(id){
+    if(!confirm('Supprimer ce plat ?')) return;
+    store.produits = (store.produits||[]).filter(x=>x.id!==id);
+    SmartQRStore.save(store); renderProducts();
+  }
+
+  function closeEdit(){ document.getElementById('editPanel').style.display='none'; document.getElementById('editPanel').innerHTML=''; editImage=null; }
+
+  /* ====================== APPARENCE ====================== */
+  let appearanceImgs = { header:null, footer:null };
+
+  function renderAppearance(){
+    store = store || getStore();
+    document.getElementById('cfgName').value = (store.config&&store.config.nomRestaurant)||'';
+    document.getElementById('cfgTagline').value = (store.config&&store.config.tagline)||'';
+    document.getElementById('cfgAdminCode').value = store.adminCode||'';
+    document.getElementById('cfgHeaderText').value = (store.header&&store.header.text)||'';
+    document.getElementById('cfgFooterText').value = (store.footer&&store.footer.text)||'';
+    appearanceImgs.header = (store.header&&store.header.image)||null;
+    appearanceImgs.footer = (store.footer&&store.footer.image)||null;
+    const active = store.langues||['fr','ar','en'];
+    document.getElementById('cfgLangues').innerHTML = SMARTQR_LANGS.map(l=>`
+      <label class="checkbox" style="margin:0;"><input type="checkbox" value="${l.code}" ${active.includes(l.code)?'checked':''}> ${l.flag} ${l.label}</label>`).join('');
+    refreshAppearancePreview('header'); refreshAppearancePreview('footer');
+  }
+  function onAppearanceImage(type, e){
+    const file = e.target.files[0]; if(!file) return;
+    smartqrCompressImage(file).then(d=>{ appearanceImgs[type]=d; refreshAppearancePreview(type); }).catch(()=>alert('Image impossible à charger.'));
+  }
+  function clearAppearanceImage(type){ appearanceImgs[type]=null; refreshAppearancePreview(type); }
+  function refreshAppearancePreview(type){
+    const el = document.getElementById(type+'Preview'); if(!el) return;
+    el.innerHTML = appearanceImgs[type] ? `<img src="${appearanceImgs[type]}">` : '<span>Aucune image</span>';
+  }
+  function saveAppearance(){
+    store = store || getStore();
+    store.config = store.config||{};
+    store.config.nomRestaurant = document.getElementById('cfgName').value;
+    store.config.tagline = document.getElementById('cfgTagline').value;
+    store.adminCode = document.getElementById('cfgAdminCode').value;
+    store.langues = Array.from(document.querySelectorAll('#cfgLangues input:checked')).map(i=>i.value);
+    store.header = { image:appearanceImgs.header, text:document.getElementById('cfgHeaderText').value };
+    store.footer = { image:appearanceImgs.footer, text:document.getElementById('cfgFooterText').value };
+    SmartQRStore.save(store);
+    alert('Apparence enregistrée.');
   }
 </script>
 </body>
